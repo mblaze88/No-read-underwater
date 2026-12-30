@@ -13,7 +13,7 @@ namespace
 
     void Notify()
     {
-        RE::SendHUDMessage::ShowHUDMessage("You can't read underwater.");
+        RE::SendHUDMessage::ShowHUDMessage("You can't while swimming");
     }
 
     // TESObjectBOOK::Read: teaches the skill or spell and marks the book as read.
