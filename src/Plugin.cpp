@@ -92,6 +92,42 @@ namespace
         static inline REL::Relocation<decltype(thunk)> func{ RELOCATION_ID(50122, 51053) };
     };
 
+    bool IsBook(const RE::TESBoundObject* object)
+    {
+        return object && object->Is(RE::FormType::Book);
+    }
+
+    // Activating a book in the world. Stopped here, before its scripts (OnActivate)
+    // can start a quest.
+    struct Activate
+    {
+        static bool thunk(RE::TESObjectREFR* target, RE::TESObjectREFR* activator, std::uint8_t arg2,
+            RE::TESBoundObject* object, std::int32_t count, bool defaultOnly)
+        {
+            if (target && activator == RE::PlayerCharacter::GetSingleton() &&
+                IsBook(target->GetBaseObject()) && Block()) {
+                return false;
+            }
+            return func(target, activator, arg2, object, count, defaultOnly);
+        }
+        static inline REL::Relocation<decltype(thunk)> func{ RELOCATION_ID(19369, 19796) };
+    };
+
+    // Choosing a book in the inventory "equips" it, which runs OnEquipped scripts.
+    struct Equip
+    {
+        static void thunk(RE::ActorEquipManager* manager, RE::Actor* actor, RE::TESBoundObject* object,
+            RE::ExtraDataList* extra, std::uint32_t count, const RE::BGSEquipSlot* slot,
+            bool queue, bool force, bool sounds, bool applyNow)
+        {
+            if (actor == RE::PlayerCharacter::GetSingleton() && IsBook(object) && Block()) {
+                return;
+            }
+            func(manager, actor, object, extra, count, slot, queue, force, sounds, applyNow);
+        }
+        static inline REL::Relocation<decltype(thunk)> func{ RELOCATION_ID(37938, 38894) };
+    };
+
     template <class Hook>
     void Install(const char* name)
     {
@@ -125,6 +161,8 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse)
     }
 
     LoadIni();
+    Install<Activate>("ActivateRef");
+    Install<Equip>("EquipObject");
     Install<Read>("Read");
     Install<OpenBook>("OpenBookMenu");
 
